@@ -240,11 +240,6 @@ export function AssistantPage() {
                 <Bot className="h-4 w-4 text-[#00D9FF]" />
                 <span>Engineering Assistant</span>
               </div>
-              {status && (
-                <StatusBadge variant={status.configured ? 'passed' : 'neutral'}>
-                  {status.provider}
-                </StatusBadge>
-              )}
             </div>
 
             {/* Quick Prompts */}
