@@ -1,0 +1,47 @@
+# Production overlay with automatic HTTPS via Caddy and closed internal DB/API ports.
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Required in .env:
+#   APP_DOMAIN, CLIENT_URL, JWT_SECRET (>=32 chars), MONGO_INITDB_ROOT_USERNAME, MONGO_INITDB_ROOT_PASSWORD
+
+services:
+  mongodb:
+    ports: !reset []
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?MONGO_INITDB_ROOT_USERNAME is required in production}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?MONGO_INITDB_ROOT_PASSWORD is required in production}
+
+  server:
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY: "1"
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required in production}
+      CLIENT_URL: ${CLIENT_URL:?CLIENT_URL is required in production}
+
+  client:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: habitatx-caddy
+    restart: unless-stopped
+    depends_on:
+      client:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is required in production (e.g. habitatx.example.com)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - habitatx_caddy_data:/data
+      - habitatx_caddy_config:/config
+
+volumes:
+  habitatx_caddy_data:
+    driver: local
+  habitatx_caddy_config:
+    driver: local
